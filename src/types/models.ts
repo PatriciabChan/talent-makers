@@ -93,6 +93,8 @@ export interface Enquiry {
   packageId?: string;
   packageName?: string;
   message: string;
+  recipientEmails?: string[];
+  dispatchStatus?: "sent" | "logged";
   status: EnquiryStatus;
   createdAt: string;
 }

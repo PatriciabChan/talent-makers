@@ -6,9 +6,12 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Calendar,
+  CheckCircle2,
   Loader2,
+  Mail,
   Mic,
   MicOff,
+  Send,
   Sparkles,
   Volume2,
   VolumeX,
@@ -17,6 +20,13 @@ import {
 import type { ServicePackage, Talent } from "@/types/models";
 import { Avatar } from "@/components/Avatar";
 
+interface DispatchedEnquiryInfo {
+  enquiryId: string;
+  recipients: string[];
+  status: "sent" | "logged";
+  providerNote: string;
+}
+
 interface ConciergeResult {
   summary: string;
   matchedTalents: Array<{ talent: Talent; reason: string }>;
@@ -24,6 +34,7 @@ interface ConciergeResult {
   suggestedPlan: string[];
   checkedDate: string | null;
   availablePoolCount: number;
+  dispatchedEnquiry?: DispatchedEnquiryInfo | null;
 }
 
 interface SpeechRecognitionAlternative {
@@ -70,6 +81,10 @@ export default function ConciergePage() {
   const [eventDate, setEventDate] = useState("");
   const [budgetSGD, setBudgetSGD] = useState("");
   const [languages, setLanguages] = useState<string[]>([]);
+  const [clientName, setClientName] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
+  const [autoSendEnquiry, setAutoSendEnquiry] = useState(true);
+  const [sendingFollowup, setSendingFollowup] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ConciergeResult | null>(null);
@@ -209,6 +224,9 @@ export default function ConciergePage() {
           eventDate: eventDate || undefined,
           budgetSGD: budgetSGD ? Number(budgetSGD) : undefined,
           languages,
+          clientName: clientName.trim() || undefined,
+          clientEmail: clientEmail.trim() || undefined,
+          autoSendEnquiry,
         }),
       });
 
@@ -222,6 +240,43 @@ export default function ConciergePage() {
       setError("Network error while contacting the AI Concierge.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleManualDispatch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!result) return;
+    setError(null);
+    setSendingFollowup(true);
+    try {
+      const res = await fetch("/api/concierge/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientName,
+          clientEmail,
+          eventDate: eventDate || undefined,
+          eventDescription,
+          summary: result.summary,
+          talentSlugs: result.matchedTalents.map((m) => m.talent.slug),
+          packageIds: result.matchedPackages.map((m) => m.pkg.id),
+        }),
+      });
+      const data = (await res.json()) as {
+        dispatchedEnquiry?: DispatchedEnquiryInfo;
+        error?: string;
+      };
+      if (!res.ok || !data.dispatchedEnquiry) {
+        setError(data.error || "Could not send enquiry.");
+      } else {
+        setResult((prev) =>
+          prev ? { ...prev, dispatchedEnquiry: data.dispatchedEnquiry } : prev
+        );
+      }
+    } catch {
+      setError("Network error while sending enquiry.");
+    } finally {
+      setSendingFollowup(false);
     }
   };
 
@@ -380,6 +435,41 @@ export default function ConciergePage() {
           </div>
         </div>
 
+        {/* Auto-Send Contact Details */}
+        <div className="rounded-2xl border border-stone-200 bg-stone-50/80 p-4 dark:border-stone-800 dark:bg-stone-900/60">
+          <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-stone-800 dark:text-stone-200">
+            <input
+              type="checkbox"
+              checked={autoSendEnquiry}
+              onChange={(e) => setAutoSendEnquiry(e.target.checked)}
+              className="h-4 w-4 rounded border-stone-300 text-stone-900"
+            />
+            <span>
+              Automatically send my enquiry to the matched singers&apos; emails
+              &amp; Talent Makers (package owner)
+            </span>
+          </label>
+
+          {autoSendEnquiry && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                value={clientName}
+                onChange={(e) => setClientName(e.target.value)}
+                placeholder="Your Name (optional if signed in)"
+                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+              />
+              <input
+                type="email"
+                value={clientEmail}
+                onChange={(e) => setClientEmail(e.target.value)}
+                placeholder="Your Email for replies (optional if signed in)"
+                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+              />
+            </div>
+          )}
+        </div>
+
         {error && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
             {error}
@@ -408,6 +498,94 @@ export default function ConciergePage() {
       {/* Results Section */}
       {result && (
         <div className="mt-10 space-y-8">
+          {/* Dispatched Confirmation OR Manual Dispatch Card */}
+          {result.dispatchedEnquiry ? (
+            <div className="rounded-3xl border border-emerald-200 bg-emerald-50/90 p-5 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-100">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <div className="space-y-2 text-sm">
+                  <p className="font-bold">
+                    Enquiry{" "}
+                    {result.dispatchedEnquiry.status === "sent"
+                      ? "emailed automatically"
+                      : "logged & routed"}{" "}
+                    (Ref:{" "}
+                    <span className="font-mono text-xs">
+                      {result.dispatchedEnquiry.enquiryId}
+                    </span>
+                    )
+                  </p>
+                  <p className="text-xs leading-relaxed">
+                    {result.dispatchedEnquiry.providerNote}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {result.dispatchedEnquiry.recipients.map((email) => (
+                      <span
+                        key={email}
+                        className="rounded-lg bg-white/90 px-2.5 py-1 font-mono text-[11px] font-semibold text-stone-800 ring-1 ring-emerald-200 dark:bg-stone-900 dark:text-emerald-200 dark:ring-emerald-500/30"
+                      >
+                        {email}
+                      </span>
+                    ))}
+                  </div>
+                  {result.dispatchedEnquiry.status !== "sent" && (
+                    <a
+                      href={`mailto:${result.dispatchedEnquiry.recipients.join(
+                        ","
+                      )}?subject=${encodeURIComponent(
+                        "Talent Makers AI Concierge Enquiry"
+                      )}&body=${encodeURIComponent(eventDescription)}`}
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-stone-800"
+                    >
+                      <Mail className="h-3.5 w-3.5 text-amber-300" />
+                      Open in Email App
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <form
+              onSubmit={handleManualDispatch}
+              className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900"
+            >
+              <p className="text-sm font-bold text-stone-900 dark:text-white">
+                Send this recommendation as an enquiry to matched singers &amp;
+                Talent Makers
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <input
+                  type="text"
+                  required
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  placeholder="Your Name *"
+                  className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+                />
+                <input
+                  type="email"
+                  required
+                  value={clientEmail}
+                  onChange={(e) => setClientEmail(e.target.value)}
+                  placeholder="Your Email *"
+                  className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+                />
+                <button
+                  type="submit"
+                  disabled={sendingFollowup}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-60 dark:bg-amber-400 dark:text-stone-950"
+                >
+                  {sendingFollowup ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Send className="h-3.5 w-3.5" />
+                  )}
+                  Send Enquiry Now
+                </button>
+              </div>
+            </form>
+          )}
+
           {/* Summary + Listen Button */}
           <div className="rounded-3xl border border-amber-200 bg-amber-50/70 p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">

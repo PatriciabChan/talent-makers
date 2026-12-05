@@ -170,3 +170,23 @@ export function loadDemoTalentEmail(): string | null {
   const email = getVar(localVars, "DEMO_TALENT_EMAIL");
   return email ? email.toLowerCase() : null;
 }
+
+/**
+ * Reads optional email dispatch settings (RESEND_API_KEY, EMAIL_FROM, COLLECTIVE_EMAIL)
+ * from `.env.local` in local dev or `process.env` on Cloud Run.
+ */
+export function loadEmailDispatchConfig(): {
+  resendApiKey?: string;
+  emailFrom: string;
+  collectiveEmail: string;
+} {
+  const localVars = readEnvLocal();
+  return {
+    resendApiKey: getVar(localVars, "RESEND_API_KEY"),
+    emailFrom:
+      getVar(localVars, "EMAIL_FROM") ||
+      "Talent Makers <onboarding@resend.dev>",
+    collectiveEmail:
+      getVar(localVars, "COLLECTIVE_EMAIL") || "hello@sample.talentmakers.sg",
+  };
+}

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth-server";
+import { saveAndDispatchConciergeEnquiry } from "@/lib/concierge-dispatch";
 import { fetchAllPackages, fetchAllTalents } from "@/lib/db";
 import { generateWithGemini } from "@/lib/gemini";
 
@@ -7,6 +9,9 @@ interface ConciergeRequestBody {
   eventDate?: string;
   budgetSGD?: number;
   languages?: string[];
+  clientName?: string;
+  clientEmail?: string;
+  autoSendEnquiry?: boolean;
 }
 
 interface GeminiConciergePayload {
@@ -151,6 +156,26 @@ Pick up to 4 talents and up to 2 packages.`;
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
 
+    // Automatically send/log enquiry to matched singers' emails and/or Talent Makers (package owner)
+    const sessionUser = await getCurrentUser();
+    const resolvedName = body.clientName?.trim() || sessionUser?.displayName;
+    const resolvedEmail = body.clientEmail?.trim() || sessionUser?.email;
+    const shouldAutoSend = body.autoSendEnquiry !== false;
+
+    let dispatchedEnquiry = null;
+    if (shouldAutoSend && resolvedName && resolvedEmail) {
+      dispatchedEnquiry = await saveAndDispatchConciergeEnquiry({
+        clientName: resolvedName,
+        clientEmail: resolvedEmail,
+        clientUid: sessionUser?.uid,
+        eventDate,
+        eventDescription,
+        summary: parsed.summary || "",
+        matchedTalents,
+        matchedPackages,
+      });
+    }
+
     return NextResponse.json({
       summary: parsed.summary || "",
       matchedTalents,
@@ -160,6 +185,7 @@ Pick up to 4 talents and up to 2 packages.`;
         : [],
       checkedDate: eventDate || null,
       availablePoolCount: availableTalents.length,
+      dispatchedEnquiry,
     });
   } catch (err) {
     return NextResponse.json(
