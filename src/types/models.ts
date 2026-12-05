@@ -1,5 +1,14 @@
 export type TalentRole = "singer" | "photographer" | "videographer";
 
+export type PortfolioItemType = "image" | "video" | "audio";
+
+export interface PortfolioItem {
+  type: PortfolioItemType;
+  url: string;
+  title: string;
+  caption?: string;
+}
+
 export interface Talent {
   id: string;
   slug: string;
@@ -10,10 +19,12 @@ export interface Talent {
   languages: string[];
   skills: string[];
   portfolioLinks: string[];
+  portfolio?: PortfolioItem[];
   /** Starting rate in SGD (Sample pricing) */
   rateFrom: number;
   /** Unavailable dates in YYYY-MM-DD format */
   unavailableDates: string[];
+  ownerUid?: string;
   ownerEmail: string;
   /** Placeholder avatar URL */
   photoUrl: string;
@@ -70,15 +81,52 @@ export type EnquiryStatus =
 export interface Enquiry {
   id: string;
   clientId?: string;
+  clientUid?: string;
   clientName: string;
   clientEmail: string;
   clientPhone?: string;
   eventDate: string; // YYYY-MM-DD
   eventLocation?: string;
   talentSlug?: string;
+  talentIds?: string[];
+  talentNames?: string[];
   packageId?: string;
+  packageName?: string;
   message: string;
   status: EnquiryStatus;
+  createdAt: string;
+}
+
+export type UserRole = "talent" | "client" | "admin";
+
+export interface AppUser {
+  id: string; // uid
+  uid: string;
+  email: string;
+  displayName: string;
+  photoUrl?: string;
+  role: UserRole;
+  talentId?: string;
+  talentSlug?: string;
+  createdAt: string;
+}
+
+export type ProposalStatus = "draft" | "approved" | "sent" | "accepted";
+
+export interface Proposal {
+  id: string;
+  enquiryId?: string;
+  clientId?: string;
+  clientEmail: string;
+  clientName?: string;
+  title: string;
+  talentIds: string[];
+  talentNames?: string[];
+  packageId?: string;
+  packageName?: string;
+  totalPriceSGD: number;
+  notes: string;
+  status: ProposalStatus;
   createdAt: string;
 }
 

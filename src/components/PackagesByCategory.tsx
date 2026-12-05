@@ -23,12 +23,14 @@ export function PackagesByCategory({ packages }: PackagesByCategoryProps) {
             id={category}
             className="scroll-mt-24 space-y-5"
           >
-            <div className="flex flex-col gap-1 border-b border-stone-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-1 border-b border-stone-200 pb-4 dark:border-stone-800 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h3 className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">
+                <h3 className="text-xl font-bold tracking-tight text-stone-900 dark:text-white sm:text-2xl">
                   {meta.label}
                 </h3>
-                <p className="mt-1 text-sm text-stone-600">{meta.subtitle}</p>
+                <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
+                  {meta.subtitle}
+                </p>
               </div>
               <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">
                 {items.length} {items.length === 1 ? "package" : "packages"} ·

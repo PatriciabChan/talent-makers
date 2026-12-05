@@ -9,17 +9,20 @@ const ROLE_META: Record<
 > = {
   singer: {
     label: "Singer",
-    badgeClass: "bg-amber-100/80 text-amber-900 ring-amber-200",
+    badgeClass:
+      "bg-amber-100/80 text-amber-900 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30",
     Icon: Mic2,
   },
   photographer: {
     label: "Photographer",
-    badgeClass: "bg-sky-100/80 text-sky-900 ring-sky-200",
+    badgeClass:
+      "bg-sky-100/80 text-sky-900 ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30",
     Icon: Camera,
   },
   videographer: {
     label: "Videographer",
-    badgeClass: "bg-emerald-100/80 text-emerald-900 ring-emerald-200",
+    badgeClass:
+      "bg-emerald-100/80 text-emerald-900 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30",
     Icon: Film,
   },
 };
@@ -31,7 +34,7 @@ export function TalentCard({ talent }: { talent: Talent }) {
   return (
     <Link
       href={`/talent/${talent.slug}`}
-      className="group flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-md"
+      className="group flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-md dark:border-stone-800 dark:bg-stone-900/90 dark:hover:border-stone-700"
     >
       <div>
         {/* Top badges */}
@@ -42,9 +45,11 @@ export function TalentCard({ talent }: { talent: Talent }) {
             <RoleIcon className="h-3.5 w-3.5" />
             {roleInfo.label}
           </span>
-          <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600 ring-1 ring-inset ring-stone-200">
-            Sample profile
-          </span>
+          {talent.isSample !== false && (
+            <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600 ring-1 ring-inset ring-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:ring-stone-700">
+              Sample profile
+            </span>
+          )}
         </div>
 
         {/* Identity */}
@@ -55,10 +60,10 @@ export function TalentCard({ talent }: { talent: Talent }) {
             sizeClass="h-14 w-14 text-sm"
           />
           <div className="min-w-0">
-            <h3 className="truncate text-base font-bold text-stone-900 group-hover:text-amber-800">
+            <h3 className="truncate text-base font-bold text-stone-900 group-hover:text-amber-800 dark:text-stone-100 dark:group-hover:text-amber-300">
               {talent.name}
             </h3>
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-stone-500">
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
               <Globe2 className="h-3.5 w-3.5 shrink-0 text-stone-400" />
               <span className="truncate">{talent.languages.join(" · ")}</span>
             </div>
@@ -66,7 +71,7 @@ export function TalentCard({ talent }: { talent: Talent }) {
         </div>
 
         {/* Bio excerpt */}
-        <p className="mt-3.5 line-clamp-2 text-sm leading-relaxed text-stone-600">
+        <p className="mt-3.5 line-clamp-2 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
           {talent.bio}
         </p>
 
@@ -75,7 +80,7 @@ export function TalentCard({ talent }: { talent: Talent }) {
           {talent.genres.slice(0, 3).map((genre) => (
             <span
               key={genre}
-              className="rounded-lg bg-stone-100/90 px-2.5 py-1 text-xs font-medium text-stone-700"
+              className="rounded-lg bg-stone-100/90 px-2.5 py-1 text-xs font-medium text-stone-700 dark:bg-stone-800 dark:text-stone-300"
             >
               {genre}
             </span>
@@ -84,16 +89,16 @@ export function TalentCard({ talent }: { talent: Talent }) {
       </div>
 
       {/* Footer pricing + CTA */}
-      <div className="mt-5 flex items-end justify-between border-t border-stone-100 pt-3.5">
+      <div className="mt-5 flex items-end justify-between border-t border-stone-100 pt-3.5 dark:border-stone-800">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-wider text-stone-400">
             From SGD {talent.rateFrom.toLocaleString()}
           </p>
-          <span className="inline-block text-[11px] font-semibold text-amber-700">
+          <span className="inline-block text-[11px] font-semibold text-amber-700 dark:text-amber-400">
             Sample pricing
           </span>
         </div>
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-stone-900 transition-transform group-hover:translate-x-0.5">
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-stone-900 transition-transform group-hover:translate-x-0.5 dark:text-stone-200">
           View profile
           <ArrowUpRight className="h-3.5 w-3.5" />
         </span>

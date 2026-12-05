@@ -118,7 +118,7 @@ export function TalentDirectory({ talents }: TalentDirectoryProps) {
   return (
     <div className="space-y-6">
       {/* Filter Controls Card */}
-      <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           {/* Role Segmented Tabs */}
           <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 lg:pb-0">
@@ -131,16 +131,16 @@ export function TalentDirectory({ talents }: TalentDirectoryProps) {
                   onClick={() => handleRoleChange(tab.value)}
                   className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
                     active
-                      ? "bg-stone-900 text-white shadow-sm"
-                      : "bg-stone-100 text-stone-700 hover:bg-stone-200/80"
+                      ? "bg-stone-900 text-white shadow-sm dark:bg-amber-400 dark:text-stone-950"
+                      : "bg-stone-100 text-stone-700 hover:bg-stone-200/80 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[11px] ${
                       active
-                        ? "bg-white/20 text-white"
-                        : "bg-white text-stone-600"
+                        ? "bg-white/20 text-white dark:bg-stone-950/20 dark:text-stone-950"
+                        : "bg-white text-stone-600 dark:bg-stone-900 dark:text-stone-300"
                     }`}
                   >
                     {roleCounts[tab.value]}
@@ -160,7 +160,7 @@ export function TalentDirectory({ talents }: TalentDirectoryProps) {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search name, skill, genre..."
                 aria-label="Search artists"
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-9 pr-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-9 pr-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100 dark:focus:border-stone-500"
               />
             </div>
 
@@ -168,7 +168,7 @@ export function TalentDirectory({ talents }: TalentDirectoryProps) {
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
               aria-label="Filter by language"
-              className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm font-medium text-stone-700 focus:border-stone-400 focus:bg-white focus:outline-none"
+              className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm font-medium text-stone-700 focus:border-stone-400 focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"
             >
               <option value="all">All Languages</option>
               {availableLanguages.map((lang) => (
@@ -182,9 +182,9 @@ export function TalentDirectory({ talents }: TalentDirectoryProps) {
 
         {/* Genre Pills Row */}
         {availableGenres.length > 0 && (
-          <div className="mt-4 border-t border-stone-100 pt-3.5">
+          <div className="mt-4 border-t border-stone-100 pt-3.5 dark:border-stone-800">
             <div className="mb-2 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Filter by Genre / Style
               </span>
@@ -192,7 +192,7 @@ export function TalentDirectory({ talents }: TalentDirectoryProps) {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-900"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-900 dark:text-amber-400"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Reset filters
@@ -206,7 +206,7 @@ export function TalentDirectory({ talents }: TalentDirectoryProps) {
                 className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition ${
                   selectedGenre === "all"
                     ? "bg-amber-600 text-white"
-                    : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                    : "bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
                 }`}
               >
                 All Genres
@@ -223,7 +223,7 @@ export function TalentDirectory({ talents }: TalentDirectoryProps) {
                     className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition ${
                       active
                         ? "bg-amber-600 text-white"
-                        : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                        : "bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
                     }`}
                   >
                     {genre}
@@ -236,9 +236,9 @@ export function TalentDirectory({ talents }: TalentDirectoryProps) {
       </div>
 
       {/* Result Count Summary */}
-      <div className="flex items-center justify-between px-1 text-xs font-medium text-stone-500 sm:text-sm">
+      <div className="flex items-center justify-between px-1 text-xs font-medium text-stone-500 dark:text-stone-400 sm:text-sm">
         <p>
-          Showing <strong className="text-stone-900">{filteredTalents.length}</strong>{" "}
+          Showing <strong className="text-stone-900 dark:text-stone-100">{filteredTalents.length}</strong>{" "}
           of {talents.length} sample artist profiles
         </p>
       </div>

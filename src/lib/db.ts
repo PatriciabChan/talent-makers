@@ -6,10 +6,12 @@ import type {
 } from "firebase-admin/firestore";
 import { getAdminFirestore } from "./firebase-admin";
 import type {
+  AppUser,
   Booking,
   Client,
   Enquiry,
   PackageCategory,
+  Proposal,
   ServicePackage,
   Talent,
 } from "../types/models";
@@ -20,6 +22,8 @@ export const COLLECTIONS = {
   clients: "clients",
   enquiries: "enquiries",
   bookings: "bookings",
+  users: "users",
+  proposals: "proposals",
 } as const;
 
 function createConverter<T extends { id: string }>(): FirestoreDataConverter<T> {
@@ -68,6 +72,14 @@ export function getTypedCollections() {
         .withConverter(
           createConverter<Booking>()
         ) as CollectionReference<Booking>,
+      users: db
+        .collection(COLLECTIONS.users)
+        .withConverter(createConverter<AppUser>()) as CollectionReference<AppUser>,
+      proposals: db
+        .collection(COLLECTIONS.proposals)
+        .withConverter(
+          createConverter<Proposal>()
+        ) as CollectionReference<Proposal>,
     },
   };
 }

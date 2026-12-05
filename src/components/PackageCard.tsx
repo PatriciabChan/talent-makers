@@ -36,10 +36,10 @@ export function PackageCard({ pkg }: { pkg: ServicePackage }) {
   return (
     <>
       <div
-        className={`flex flex-col justify-between rounded-2xl border p-6 shadow-sm transition-all ${
+        className={`flex flex-col justify-between rounded-2xl border p-6 shadow-sm transition-all hover:shadow-md ${
           isWedding
-            ? "border-amber-300/90 bg-gradient-to-b from-amber-50/50 to-white"
-            : "border-stone-200 bg-white"
+            ? "border-amber-300/90 bg-gradient-to-b from-amber-50/50 to-white dark:border-amber-500/40 dark:from-amber-950/30 dark:to-stone-900"
+            : "border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900"
         }`}
       >
         <div>
@@ -50,33 +50,33 @@ export function PackageCard({ pkg }: { pkg: ServicePackage }) {
               {isWedding && <Sparkles className="h-3 w-3" />}
               {meta.label}
             </span>
-            <span className="rounded-md bg-amber-100/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 ring-1 ring-inset ring-amber-200">
+            <span className="rounded-md bg-amber-100/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
               Sample pricing
             </span>
           </div>
 
-          <h3 className="mt-4 text-lg font-bold tracking-tight text-stone-900">
+          <h3 className="mt-4 text-lg font-bold tracking-tight text-stone-900 dark:text-stone-100">
             {pkg.name}
           </h3>
 
-          <p className="mt-2 text-sm leading-relaxed text-stone-600">
+          <p className="mt-2 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
             {pkg.description}
           </p>
 
           {/* Roles Required Pill */}
-          <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-stone-100 px-3 py-1.5 text-xs font-semibold text-stone-700">
-            <Users className="h-3.5 w-3.5 text-stone-500" />
+          <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-stone-100 px-3 py-1.5 text-xs font-semibold text-stone-700 dark:bg-stone-800 dark:text-stone-300">
+            <Users className="h-3.5 w-3.5 text-stone-500 dark:text-stone-400" />
             <span>Crew: {formatRolesSummary(pkg)}</span>
           </div>
 
           {/* Includes list */}
-          <ul className="mt-5 space-y-2.5 border-t border-stone-100 pt-4">
+          <ul className="mt-5 space-y-2.5 border-t border-stone-100 pt-4 dark:border-stone-800">
             {pkg.includes.map((item) => (
               <li
                 key={item}
-                className="flex items-start gap-2.5 text-sm text-stone-700"
+                className="flex items-start gap-2.5 text-sm text-stone-700 dark:text-stone-300"
               >
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <span>{item}</span>
               </li>
             ))}
@@ -84,15 +84,17 @@ export function PackageCard({ pkg }: { pkg: ServicePackage }) {
         </div>
 
         {/* Price Footer */}
-        <div className="mt-6 flex items-end justify-between border-t border-stone-100 pt-4">
+        <div className="mt-6 flex items-end justify-between border-t border-stone-100 pt-4 dark:border-stone-800">
           <div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-extrabold tracking-tight text-stone-900">
+              <span className="text-2xl font-extrabold tracking-tight text-stone-900 dark:text-white">
                 S${pkg.priceSGD.toLocaleString()}
               </span>
-              <span className="text-xs font-medium text-stone-500">SGD</span>
+              <span className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                SGD
+              </span>
             </div>
-            <p className="text-xs font-semibold text-amber-700">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
               Sample pricing · No GST markup
             </p>
           </div>
@@ -100,7 +102,7 @@ export function PackageCard({ pkg }: { pkg: ServicePackage }) {
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="rounded-full bg-stone-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-stone-800"
+            className="rounded-full bg-stone-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-stone-800 dark:bg-amber-400 dark:text-stone-950 dark:hover:bg-amber-300"
           >
             Enquire
           </button>

@@ -18,6 +18,7 @@ import type { TalentRole } from "@/types/models";
 import { Avatar } from "@/components/Avatar";
 import { DbStatusBanner } from "@/components/DbStatusBanner";
 import { EnquiryForm } from "@/components/EnquiryForm";
+import { PortfolioGallery } from "@/components/PortfolioGallery";
 import { ShareProfileButton } from "@/components/ShareProfileButton";
 
 export const dynamic = "force-dynamic";
@@ -168,7 +169,7 @@ export default async function TalentProfilePage({ params }: PageProps) {
         <div className="grid gap-8 p-6 sm:p-8 md:grid-cols-3">
           {/* Left / Main 2 Columns */}
           <div className="space-y-8 md:col-span-2">
-            {/* Bio */}
+            {/* Bio + Available For Badge */}
             <section>
               <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-400">
                 About the Artist
@@ -176,6 +177,33 @@ export default async function TalentProfilePage({ params }: PageProps) {
               <p className="mt-2.5 text-base leading-relaxed text-stone-700">
                 {talent.bio}
               </p>
+
+              <div className="mt-3.5 inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2 text-xs font-semibold text-emerald-900">
+                <span>
+                  Available for: {ROLE_LABELS[talent.role]} ·{" "}
+                  {talent.genres.join(", ")}
+                </span>
+              </div>
+            </section>
+
+            {/* Portfolio Grid */}
+            <section>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-400">
+                  Portfolio
+                </h2>
+                {talent.isSample && (
+                  <span className="rounded bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-500">
+                    Sample portfolio
+                  </span>
+                )}
+              </div>
+              <PortfolioGallery
+                items={talent.portfolio ?? []}
+                artistName={talent.name}
+                role={talent.role}
+                portfolioLinks={talent.portfolioLinks}
+              />
             </section>
 
             {/* Genres & Styles */}

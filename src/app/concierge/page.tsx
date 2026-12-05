@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
   Calendar,
   Loader2,
+  Mic,
+  MicOff,
   Sparkles,
+  Volume2,
+  VolumeX,
   Wand2,
 } from "lucide-react";
 import type { ServicePackage, Talent } from "@/types/models";
@@ -20,6 +24,30 @@ interface ConciergeResult {
   suggestedPlan: string[];
   checkedDate: string | null;
   availablePoolCount: number;
+}
+
+interface SpeechRecognitionAlternative {
+  transcript: string;
+}
+
+interface SpeechRecognitionResult {
+  isFinal: boolean;
+  0: SpeechRecognitionAlternative;
+}
+
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<SpeechRecognitionResult>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
 }
 
 const LANGUAGE_OPTIONS = [
@@ -46,6 +74,112 @@ export default function ConciergePage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ConciergeResult | null>(null);
 
+  // Voice input (Speech-to-Text) & output (Text-to-Speech)
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  useEffect(() => {
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    if (win.SpeechRecognition || win.webkitSpeechRecognition) {
+      setSpeechSupported(true);
+    }
+
+    return () => {
+      recognitionRef.current?.stop();
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const toggleVoiceInput = () => {
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!SpeechRec) return;
+
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+
+    const recognition = new SpeechRec();
+    recognition.lang = "en-SG";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    const baseText = eventDescription.trim();
+
+    recognition.onresult = (event) => {
+      let transcript = "";
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      const combined = baseText
+        ? `${baseText} ${transcript.trim()}`
+        : transcript.trim();
+      setEventDescription(combined);
+    };
+
+    recognition.onerror = () => {
+      setListening(false);
+    };
+
+    recognition.onend = () => {
+      setListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    setListening(true);
+    recognition.start();
+  };
+
+  const toggleSpeakSummary = () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || !result) {
+      return;
+    }
+
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    const textToRead = [
+      result.summary,
+      result.matchedTalents.length > 0
+        ? `Recommended artists: ${result.matchedTalents
+            .map((m) => `${m.talent.name}, ${m.talent.role}`)
+            .join("; ")}.`
+        : "",
+      result.matchedPackages.length > 0
+        ? `Recommended packages: ${result.matchedPackages
+            .map((m) => `${m.pkg.name} at ${m.pkg.priceSGD} Singapore dollars`)
+            .join("; ")}.`
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    const utterance = new SpeechSynthesisUtterance(textToRead);
+    utterance.lang = "en-SG";
+    utterance.rate = 1;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
   const toggleLanguage = (lang: string) => {
     setLanguages((prev) =>
       prev.includes(lang) ? prev.filter((l) => l !== lang) : [...prev, lang]
@@ -54,6 +188,15 @@ export default function ConciergePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+    }
+
     setError(null);
     setLoading(true);
 
@@ -96,15 +239,15 @@ export default function ConciergePage() {
       <div className="mt-4 max-w-3xl">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 ring-1 ring-inset ring-amber-200">
           <Wand2 className="h-3.5 w-3.5" />
-          Powered by Gemini + Live Firestore Availability
+          Voice-Enabled Gemini Concierge + Live Firestore Availability
         </div>
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-stone-900 sm:text-4xl">
           AI Event &amp; Talent Concierge
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-stone-600 sm:text-base">
-          Describe your celebration, brand launch, or shoot in Singapore. We
-          check real-time availability in Firestore and recommend matching sample
-          artists and sample-priced packages.
+          Type or speak your celebration, brand launch, or shoot in Singapore.
+          We check real-time availability in Firestore and recommend matching
+          sample artists and sample-priced packages.
         </p>
       </div>
 
@@ -114,12 +257,39 @@ export default function ConciergePage() {
         className="mt-8 space-y-5 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7"
       >
         <div>
-          <label
-            htmlFor="event-desc"
-            className="block text-xs font-semibold uppercase tracking-wider text-stone-600"
-          >
-            Describe Your Event or Project *
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="event-desc"
+              className="block text-xs font-semibold uppercase tracking-wider text-stone-600"
+            >
+              Describe Your Event or Project *
+            </label>
+
+            {speechSupported && (
+              <button
+                type="button"
+                onClick={toggleVoiceInput}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  listening
+                    ? "animate-pulse bg-rose-600 text-white"
+                    : "bg-stone-900 text-amber-200 hover:bg-stone-800"
+                }`}
+              >
+                {listening ? (
+                  <>
+                    <MicOff className="h-3.5 w-3.5" />
+                    Stop Listening
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-3.5 w-3.5" />
+                    Speak Your Request
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
           <textarea
             id="event-desc"
             rows={3}
@@ -238,18 +408,37 @@ export default function ConciergePage() {
       {/* Results Section */}
       {result && (
         <div className="mt-10 space-y-8">
-          {/* Summary */}
+          {/* Summary + Listen Button */}
           <div className="rounded-3xl border border-amber-200 bg-amber-50/70 p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-amber-800">
                 Concierge Recommendation
               </span>
-              {result.checkedDate && (
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-stone-700 ring-1 ring-amber-200">
-                  {result.availablePoolCount} artists available on{" "}
-                  {result.checkedDate}
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {result.checkedDate && (
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-stone-700 ring-1 ring-amber-200">
+                    {result.availablePoolCount} artists available on{" "}
+                    {result.checkedDate}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={toggleSpeakSummary}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-3 py-1 text-xs font-semibold text-white transition hover:bg-stone-800"
+                >
+                  {speaking ? (
+                    <>
+                      <VolumeX className="h-3.5 w-3.5 text-amber-300" />
+                      Stop Audio
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-3.5 w-3.5 text-amber-300" />
+                      Listen
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
             <p className="mt-2.5 text-base leading-relaxed text-stone-800">
               {result.summary}

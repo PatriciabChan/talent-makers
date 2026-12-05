@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { verifyApiUser } from "@/lib/auth-server";
 import { generateWithGemini } from "@/lib/gemini";
 import type { TalentRole } from "@/types/models";
 
@@ -10,6 +11,11 @@ interface PolishBioRequest {
 }
 
 export async function POST(request: Request) {
+  const { user, error: authErr, status } = await verifyApiUser(request);
+  if (!user) {
+    return NextResponse.json({ error: authErr }, { status: status || 401 });
+  }
+
   try {
     const body = (await request.json()) as PolishBioRequest;
     const name = body.name?.trim() || "This artist";

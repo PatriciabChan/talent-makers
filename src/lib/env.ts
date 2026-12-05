@@ -121,3 +121,38 @@ export function loadGeminiApiKey(): { apiKey: string | null; error?: string } {
 
   return { apiKey };
 }
+
+/**
+ * Reads ADMIN_EMAILS (comma-separated) strictly from `.env.local`.
+ */
+export function loadAdminEmails(): string[] {
+  const envLocalPath = path.resolve(process.cwd(), ".env.local");
+  if (!fs.existsSync(envLocalPath)) {
+    return [];
+  }
+
+  const raw = fs.readFileSync(envLocalPath, "utf8");
+  const parsed = dotenv.parse(raw);
+  const rawList = parsed.ADMIN_EMAILS?.trim();
+  if (!rawList) return [];
+
+  return rawList
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/**
+ * Reads optional DEMO_TALENT_EMAIL strictly from `.env.local` for seeding a demo talent owner.
+ */
+export function loadDemoTalentEmail(): string | null {
+  const envLocalPath = path.resolve(process.cwd(), ".env.local");
+  if (!fs.existsSync(envLocalPath)) {
+    return null;
+  }
+
+  const raw = fs.readFileSync(envLocalPath, "utf8");
+  const parsed = dotenv.parse(raw);
+  const email = parsed.DEMO_TALENT_EMAIL?.trim().toLowerCase();
+  return email || null;
+}

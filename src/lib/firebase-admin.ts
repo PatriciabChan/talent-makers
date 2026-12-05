@@ -1,37 +1,37 @@
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
+import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { loadEnvLocalConfig } from "./env";
 
 const APP_NAME = "talent-makers-admin";
 
+let cachedApp: App | null = null;
 let cachedFirestore: Firestore | null = null;
+let cachedAuth: Auth | null = null;
 
-/**
- * Returns the initialized server-side Firestore instance configured strictly from `.env.local`.
- */
-export function getAdminFirestore(): {
-  db: Firestore | null;
-  error?: string;
-} {
-  if (cachedFirestore) {
-    return { db: cachedFirestore };
+function getOrInitAdminApp(): { app: App | null; error?: string } {
+  if (cachedApp) {
+    return { app: cachedApp };
   }
 
   const { config, error } = loadEnvLocalConfig();
   if (!config) {
-    return { db: null, error };
+    return { app: null, error };
   }
 
   if (config.emulatorHost) {
     process.env.FIRESTORE_EMULATOR_HOST = config.emulatorHost;
   }
 
-  const existingApp = getApps().find((app) => app.name === APP_NAME);
+  const existingApp = getApps().find((a) => a.name === APP_NAME);
   let app: App;
 
   if (existingApp) {
     app = existingApp;
-  } else if (config.emulatorHost && (!config.clientEmail || !config.privateKey)) {
+  } else if (
+    config.emulatorHost &&
+    (!config.clientEmail || !config.privateKey)
+  ) {
     app = initializeApp(
       {
         projectId: config.projectId,
@@ -52,6 +52,46 @@ export function getAdminFirestore(): {
     );
   }
 
+  cachedApp = app;
+  return { app };
+}
+
+/**
+ * Returns the initialized server-side Firestore instance configured strictly from `.env.local`.
+ */
+export function getAdminFirestore(): {
+  db: Firestore | null;
+  error?: string;
+} {
+  if (cachedFirestore) {
+    return { db: cachedFirestore };
+  }
+
+  const { app, error } = getOrInitAdminApp();
+  if (!app) {
+    return { db: null, error };
+  }
+
   cachedFirestore = getFirestore(app);
   return { db: cachedFirestore };
+}
+
+/**
+ * Returns the initialized server-side Firebase Admin Auth instance.
+ */
+export function getAdminAuth(): {
+  auth: Auth | null;
+  error?: string;
+} {
+  if (cachedAuth) {
+    return { auth: cachedAuth };
+  }
+
+  const { app, error } = getOrInitAdminApp();
+  if (!app) {
+    return { auth: null, error };
+  }
+
+  cachedAuth = getAuth(app);
+  return { auth: cachedAuth };
 }
