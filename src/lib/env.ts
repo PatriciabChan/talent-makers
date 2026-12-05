@@ -95,3 +95,29 @@ export function loadEnvLocalConfig(): {
     },
   };
 }
+
+/**
+ * Reads GEMINI_API_KEY strictly from `.env.local` in the project root.
+ */
+export function loadGeminiApiKey(): { apiKey: string | null; error?: string } {
+  const envLocalPath = path.resolve(process.cwd(), ".env.local");
+  if (!fs.existsSync(envLocalPath)) {
+    return {
+      apiKey: null,
+      error: "Missing .env.local file. Add GEMINI_API_KEY to .env.local.",
+    };
+  }
+
+  const raw = fs.readFileSync(envLocalPath, "utf8");
+  const parsed = dotenv.parse(raw);
+  const apiKey = parsed.GEMINI_API_KEY?.trim();
+
+  if (!apiKey || apiKey === "your-gemini-api-key-here") {
+    return {
+      apiKey: null,
+      error: "GEMINI_API_KEY is not configured in .env.local.",
+    };
+  }
+
+  return { apiKey };
+}

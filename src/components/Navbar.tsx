@@ -11,9 +11,9 @@ export function Navbar() {
 
   const navLinks = [
     { href: "/#directory", label: "Explore Artists" },
-    { href: "/#featured", label: "Featured" },
     { href: "/packages", label: "Packages" },
-    { href: "/packages#wedding", label: "Wedding Bundles" },
+    { href: "/concierge", label: "AI Concierge" },
+    { href: "/join", label: "Join Collective" },
   ];
 
   return (

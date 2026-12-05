@@ -68,6 +68,13 @@ export default async function HomePage() {
                 View Wedding &amp; Event Packages
                 <ArrowRight className="h-4 w-4" />
               </Link>
+              <Link
+                href="/concierge"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-6 py-3.5 text-sm font-semibold text-amber-900 shadow-sm transition hover:bg-amber-100"
+              >
+                <Sparkles className="h-4 w-4 text-amber-700" />
+                AI Event Concierge
+              </Link>
             </div>
           </div>
 

@@ -1,13 +1,8 @@
-import type { PackageCategory, ServicePackage } from "@/types/models";
-import { CATEGORY_META, PackageCard } from "./PackageCard";
+import type { ServicePackage } from "@/types/models";
+import { CATEGORY_META, ORDERED_CATEGORIES } from "@/lib/package-meta";
+import { PackageCard } from "./PackageCard";
 
-export const ORDERED_CATEGORIES: PackageCategory[] = [
-  "wedding",
-  "singing",
-  "photography",
-  "videography",
-  "editing",
-];
+export { ORDERED_CATEGORIES };
 
 interface PackagesByCategoryProps {
   packages: ServicePackage[];

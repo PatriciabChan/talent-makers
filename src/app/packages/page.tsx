@@ -3,11 +3,8 @@ import Link from "next/link";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { fetchAllPackages } from "@/lib/db";
 import { DbStatusBanner } from "@/components/DbStatusBanner";
-import { CATEGORY_META } from "@/components/PackageCard";
-import {
-  ORDERED_CATEGORIES,
-  PackagesByCategory,
-} from "@/components/PackagesByCategory";
+import { CATEGORY_META, ORDERED_CATEGORIES } from "@/lib/package-meta";
+import { PackagesByCategory } from "@/components/PackagesByCategory";
 
 export const dynamic = "force-dynamic";
 

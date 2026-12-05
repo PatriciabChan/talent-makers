@@ -17,6 +17,7 @@ import { fetchTalentBySlug } from "@/lib/db";
 import type { TalentRole } from "@/types/models";
 import { Avatar } from "@/components/Avatar";
 import { DbStatusBanner } from "@/components/DbStatusBanner";
+import { EnquiryForm } from "@/components/EnquiryForm";
 import { ShareProfileButton } from "@/components/ShareProfileButton";
 
 export const dynamic = "force-dynamic";
@@ -268,28 +269,29 @@ export default async function TalentProfilePage({ params }: PageProps) {
 
             <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
               <h2 className="text-sm font-bold text-stone-900">
-                Check Availability
+                Enquire &amp; Check Availability
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-stone-600">
-                Planning a wedding, launch, or live showcase? Reach out with
-                your preferred event date and venue in Singapore.
+              <p className="mt-1 mb-4 text-xs leading-relaxed text-stone-600">
+                Planning a wedding, launch, or live showcase? Submit your date
+                and venue in Singapore below.
               </p>
 
-              <a
-                href={`mailto:${talent.ownerEmail}?subject=${encodeURIComponent(
-                  `Talent Makers Enquiry — ${talent.name}`
-                )}`}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 px-4 py-3 text-xs font-semibold text-white transition hover:bg-stone-800"
-              >
-                <Mail className="h-4 w-4 text-amber-300" />
-                Enquire Directly
-              </a>
+              <EnquiryForm
+                talentSlug={talent.slug}
+                talentName={talent.name}
+                unavailableDates={talent.unavailableDates}
+              />
 
-              <p className="mt-2.5 text-center font-mono text-[11px] text-stone-400 break-all">
-                {talent.ownerEmail}
-              </p>
-
-              <div className="mt-4 border-t border-stone-100 pt-3 text-center">
+              <div className="mt-4 flex flex-col gap-2 border-t border-stone-100 pt-3 text-center">
+                <a
+                  href={`mailto:${talent.ownerEmail}?subject=${encodeURIComponent(
+                    `Talent Makers Enquiry — ${talent.name}`
+                  )}`}
+                  className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-stone-500 hover:text-stone-900"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  Or email {talent.ownerEmail}
+                </a>
                 <Link
                   href="/packages"
                   className="text-xs font-semibold text-amber-700 hover:text-amber-900"

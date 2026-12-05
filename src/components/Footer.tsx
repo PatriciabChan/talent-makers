@@ -40,6 +40,16 @@ export function Footer() {
                   All Packages
                 </Link>
               </li>
+              <li>
+                <Link href="/concierge" className="hover:text-stone-900">
+                  AI Event Concierge
+                </Link>
+              </li>
+              <li>
+                <Link href="/join" className="hover:text-stone-900">
+                  Join as an Artist
+                </Link>
+              </li>
             </ul>
           </div>
 
