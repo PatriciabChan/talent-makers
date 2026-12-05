@@ -3,39 +3,49 @@ import path from "node:path";
 import dotenv from "dotenv";
 
 export interface FirebaseEnvConfig {
-  projectId: string;
+  projectId?: string;
   clientEmail?: string;
   privateKey?: string;
   emulatorHost?: string;
+  useAdc?: boolean;
+}
+
+function readEnvLocal(): Record<string, string> | null {
+  const envLocalPath = path.resolve(process.cwd(), ".env.local");
+  if (!fs.existsSync(envLocalPath)) {
+    return null;
+  }
+  const raw = fs.readFileSync(envLocalPath, "utf8");
+  return dotenv.parse(raw);
+}
+
+function getVar(
+  localVars: Record<string, string> | null,
+  key: string
+): string | undefined {
+  if (localVars) {
+    return localVars[key]?.trim() || undefined;
+  }
+  return process.env[key]?.trim() || undefined;
 }
 
 /**
- * Reads configuration strictly from `.env.local` in the project root.
- * Does not fall back to `.env` or unrelated ambient environment variables.
+ * Reads Firebase configuration from `.env.local` in local dev,
+ * or falls back to Cloud Run runtime env vars + Application Default Credentials (ADC)
+ * when `FIREBASE_PRIVATE_KEY` is not set.
  */
 export function loadEnvLocalConfig(): {
   config: FirebaseEnvConfig | null;
   error?: string;
 } {
-  const envLocalPath = path.resolve(process.cwd(), ".env.local");
+  const localVars = readEnvLocal();
+  const emulatorHost = getVar(localVars, "FIRESTORE_EMULATOR_HOST");
 
-  if (!fs.existsSync(envLocalPath)) {
-    return {
-      config: null,
-      error:
-        "Missing .env.local file. Copy .env.local.example to .env.local and add your Firebase Admin credentials.",
-    };
-  }
-
-  const raw = fs.readFileSync(envLocalPath, "utf8");
-  const parsed = dotenv.parse(raw);
-
-  const emulatorHost = parsed.FIRESTORE_EMULATOR_HOST?.trim() || undefined;
-
-  // Support optional JSON service account string in .env.local
-  if (parsed.FIREBASE_SERVICE_ACCOUNT_KEY?.trim()) {
+  // Support optional JSON service account string
+  const saJson = getVar(localVars, "FIREBASE_SERVICE_ACCOUNT_KEY");
+  if (saJson) {
     try {
-      const sa = JSON.parse(parsed.FIREBASE_SERVICE_ACCOUNT_KEY) as {
+      const sa = JSON.parse(saJson) as {
         project_id?: string;
         client_email?: string;
         private_key?: string;
@@ -43,8 +53,7 @@ export function loadEnvLocalConfig(): {
       if (!sa.project_id) {
         return {
           config: null,
-          error:
-            "FIREBASE_SERVICE_ACCOUNT_KEY in .env.local is missing project_id.",
+          error: "FIREBASE_SERVICE_ACCOUNT_KEY is missing project_id.",
         };
       }
       return {
@@ -58,64 +67,81 @@ export function loadEnvLocalConfig(): {
     } catch {
       return {
         config: null,
-        error:
-          "FIREBASE_SERVICE_ACCOUNT_KEY in .env.local is not valid JSON.",
+        error: "FIREBASE_SERVICE_ACCOUNT_KEY is not valid JSON.",
       };
     }
   }
 
-  const projectId = parsed.FIREBASE_PROJECT_ID?.trim();
-  const clientEmail = parsed.FIREBASE_CLIENT_EMAIL?.trim();
-  const privateKey = parsed.FIREBASE_PRIVATE_KEY
-    ? parsed.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n")
+  const projectId =
+    getVar(localVars, "FIREBASE_PROJECT_ID") ||
+    process.env.GOOGLE_CLOUD_PROJECT?.trim() ||
+    process.env.GCLOUD_PROJECT?.trim() ||
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
+
+  const clientEmail = getVar(localVars, "FIREBASE_CLIENT_EMAIL");
+  const rawPrivateKey = getVar(localVars, "FIREBASE_PRIVATE_KEY");
+  const privateKey = rawPrivateKey
+    ? rawPrivateKey.replace(/\\n/g, "\n")
     : undefined;
 
-  if (!projectId || projectId === "your-firebase-project-id") {
+  if (projectId === "your-firebase-project-id") {
     return {
       config: null,
       error:
-        "FIREBASE_PROJECT_ID is not configured in .env.local. Update .env.local with your Firebase project credentials.",
+        "FIREBASE_PROJECT_ID is still set to the placeholder value in .env.local.",
     };
   }
 
-  if (!emulatorHost && (!clientEmail || !privateKey)) {
+  // If explicit service account credentials are provided, use them (local dev)
+  if (projectId && clientEmail && privateKey) {
     return {
-      config: null,
-      error:
-        "FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY are required in .env.local (unless FIRESTORE_EMULATOR_HOST is set in .env.local).",
+      config: {
+        projectId,
+        clientEmail,
+        privateKey,
+        emulatorHost,
+      },
+    };
+  }
+
+  // Emulator mode
+  if (emulatorHost && projectId) {
+    return {
+      config: {
+        projectId,
+        emulatorHost,
+      },
+    };
+  }
+
+  // Cloud Run / GCP Application Default Credentials when FIREBASE_PRIVATE_KEY is not set
+  if (!privateKey) {
+    return {
+      config: {
+        projectId,
+        useAdc: true,
+      },
     };
   }
 
   return {
-    config: {
-      projectId,
-      clientEmail,
-      privateKey,
-      emulatorHost,
-    },
+    config: null,
+    error:
+      "Incomplete Firebase Admin configuration. Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY in .env.local (or omit FIREBASE_PRIVATE_KEY on Cloud Run to use ADC).",
   };
 }
 
 /**
- * Reads GEMINI_API_KEY strictly from `.env.local` in the project root.
+ * Reads GEMINI_API_KEY from `.env.local` in local dev, or `process.env` on Cloud Run.
  */
 export function loadGeminiApiKey(): { apiKey: string | null; error?: string } {
-  const envLocalPath = path.resolve(process.cwd(), ".env.local");
-  if (!fs.existsSync(envLocalPath)) {
-    return {
-      apiKey: null,
-      error: "Missing .env.local file. Add GEMINI_API_KEY to .env.local.",
-    };
-  }
-
-  const raw = fs.readFileSync(envLocalPath, "utf8");
-  const parsed = dotenv.parse(raw);
-  const apiKey = parsed.GEMINI_API_KEY?.trim();
+  const localVars = readEnvLocal();
+  const apiKey = getVar(localVars, "GEMINI_API_KEY");
 
   if (!apiKey || apiKey === "your-gemini-api-key-here") {
     return {
       apiKey: null,
-      error: "GEMINI_API_KEY is not configured in .env.local.",
+      error: "GEMINI_API_KEY is not configured.",
     };
   }
 
@@ -123,17 +149,11 @@ export function loadGeminiApiKey(): { apiKey: string | null; error?: string } {
 }
 
 /**
- * Reads ADMIN_EMAILS (comma-separated) strictly from `.env.local`.
+ * Reads ADMIN_EMAILS (comma-separated) from `.env.local` in local dev, or `process.env` on Cloud Run.
  */
 export function loadAdminEmails(): string[] {
-  const envLocalPath = path.resolve(process.cwd(), ".env.local");
-  if (!fs.existsSync(envLocalPath)) {
-    return [];
-  }
-
-  const raw = fs.readFileSync(envLocalPath, "utf8");
-  const parsed = dotenv.parse(raw);
-  const rawList = parsed.ADMIN_EMAILS?.trim();
+  const localVars = readEnvLocal();
+  const rawList = getVar(localVars, "ADMIN_EMAILS");
   if (!rawList) return [];
 
   return rawList
@@ -143,16 +163,10 @@ export function loadAdminEmails(): string[] {
 }
 
 /**
- * Reads optional DEMO_TALENT_EMAIL strictly from `.env.local` for seeding a demo talent owner.
+ * Reads optional DEMO_TALENT_EMAIL from `.env.local` or `process.env`.
  */
 export function loadDemoTalentEmail(): string | null {
-  const envLocalPath = path.resolve(process.cwd(), ".env.local");
-  if (!fs.existsSync(envLocalPath)) {
-    return null;
-  }
-
-  const raw = fs.readFileSync(envLocalPath, "utf8");
-  const parsed = dotenv.parse(raw);
-  const email = parsed.DEMO_TALENT_EMAIL?.trim().toLowerCase();
-  return email || null;
+  const localVars = readEnvLocal();
+  const email = getVar(localVars, "DEMO_TALENT_EMAIL");
+  return email ? email.toLowerCase() : null;
 }

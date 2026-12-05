@@ -1,4 +1,10 @@
-import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
+import {
+  applicationDefault,
+  cert,
+  getApps,
+  initializeApp,
+  type App,
+} from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { loadEnvLocalConfig } from "./env";
@@ -28,10 +34,20 @@ function getOrInitAdminApp(): { app: App | null; error?: string } {
 
   if (existingApp) {
     app = existingApp;
-  } else if (
-    config.emulatorHost &&
-    (!config.clientEmail || !config.privateKey)
-  ) {
+  } else if (config.clientEmail && config.privateKey && config.projectId) {
+    // Local dev / explicit service account env vars
+    app = initializeApp(
+      {
+        projectId: config.projectId,
+        credential: cert({
+          projectId: config.projectId,
+          clientEmail: config.clientEmail,
+          privateKey: config.privateKey,
+        }),
+      },
+      APP_NAME
+    );
+  } else if (config.emulatorHost && config.projectId) {
     app = initializeApp(
       {
         projectId: config.projectId,
@@ -39,14 +55,11 @@ function getOrInitAdminApp(): { app: App | null; error?: string } {
       APP_NAME
     );
   } else {
+    // Cloud Run / GCP Application Default Credentials (ADC)
     app = initializeApp(
       {
-        projectId: config.projectId,
-        credential: cert({
-          projectId: config.projectId,
-          clientEmail: config.clientEmail!,
-          privateKey: config.privateKey!,
-        }),
+        credential: applicationDefault(),
+        ...(config.projectId ? { projectId: config.projectId } : {}),
       },
       APP_NAME
     );
@@ -57,7 +70,7 @@ function getOrInitAdminApp(): { app: App | null; error?: string } {
 }
 
 /**
- * Returns the initialized server-side Firestore instance configured strictly from `.env.local`.
+ * Returns the initialized server-side Firestore instance.
  */
 export function getAdminFirestore(): {
   db: Firestore | null;

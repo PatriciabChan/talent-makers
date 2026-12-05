@@ -1,0 +1,22 @@
+# Dependencies and build artifacts
+node_modules
+.next
+out
+build
+
+# Local environment secrets and demo credentials
+.env.local
+.env*.local
+demo-accounts.txt
+
+# Exclude any service-account or other *.json key files (keep required project config JSONs)
+*.json
+!package.json
+!package-lock.json
+!tsconfig.json
+
+# Git & editor files
+.git
+.gitignore
+README.md
+*.tsbuildinfo
